@@ -12,7 +12,7 @@ CLIBS = -lm
 
 OBJS = cputime.o walltime.o
 
-all: dusty lib
+all: dusty77 dusty90 dustycpp lib
 
 cputime.o : cputime.cc
 	$(CC) $(CFLAGS) -c cputime.cc
@@ -20,11 +20,31 @@ cputime.o : cputime.cc
 walltime.o : walltime.cc
 	$(CC) $(CFLAGS) -c walltime.cc
 
-dusty.o : dusty.f90
-	$(F90) $(CFLAGS) -c dusty.f90
+
+#F77 Version 
+dusty77.o : dusty.f
+	$(F90) $(CFLAGS) -c dusty.f -o dusty77.o
+
+dusty77 : dusty77.o lib $(OBJS)
+	$(F90) -o dusty77 dusty77.o $(TIMINGLIBS) -lstdc++
+
+
+
+#F90 Version
+dusty90.o : dusty.f90
+	$(F90) $(CFLAGS) -c dusty.f90 -o dusty90.o
 	
-dusty : dusty.o lib $(OBJS)
-	$(F90) -o dusty dusty.o $(TIMINGLIBS) -lstdc++
+dusty90 : dusty90.o lib $(OBJS)
+	$(F90) -o dusty90 dusty90.o $(TIMINGLIBS) -lstdc++
+
+
+
+#C++ Version
+dustycpp.o : dusty.cpp 
+	$(CC) $(CFLAGS) -c dusty.cpp -o dustycpp.o
+
+dustycpp : dustycpp.o lib $(OBJS)
+	$(CC) -o dustycpp dustycpp.o $(TIMINGLIBS) -lstdc++
 
 #Default Targets for Cleaning up the Environment
 clean :
@@ -34,11 +54,11 @@ clean :
 pristine :
 	rm *.o
 	rm *.a
-	touch *.cc *.f90
-	test -f dusty && rm dusty
+	touch *.cc *.f90 *.f
+	rm -f dusty dusty77 dusty90 dustycpp
 
 ctags :
-	ctags *.cc *.f90
+	ctags *.cc *.f90 *.f
 
 # Target for making the library
 

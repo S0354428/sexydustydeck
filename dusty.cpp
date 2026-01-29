@@ -3,13 +3,16 @@
 
 #include <iostream>
 #include <cmath>
+#include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <limits>
+#include <iomanip>
 
 using namespace std;
 
 //Not global but kinda like parameter
-	constexpr int MAXDIM = 25; 
+	constexpr int MAXDIM = 50; 
 
 //Prototypes
 	double  trig(int i, int j);
@@ -53,6 +56,9 @@ int main(){
 
 	seed = 1.00 ;
 
+//For precision printing
+std::cout << std::fixed << std::setprecision(16);
+
 //Loop 10 series -- Filling Arrays
 	for (int i = 0; i<N; i++){
 	  double r = conrand(seed);               
@@ -60,12 +66,7 @@ int main(){
 	  double sign = (expo % 2 == 0 ? 1.0 : -1.0);
 	  double x = r * sign;
 
-//test
-if (!std::isfinite(x)) { 
-std::cerr << "NON-FINITE Bessel input: x=" << x << " r=" << r << " sign=" << sign << "\n"; 
-std::exit(1); }
-
-	  AV[i] = std::cyl_bessel_j(0, x);
+	  AV[i] = jn(0,x);
 
 	}
 
@@ -75,9 +76,17 @@ std::exit(1); }
 	  double sign = (expo % 2 == 0 ? 1.0 : -1.0);
 	  double x = r * sign;
 
-	  BV[i] = std::cyl_bessel_j(1, x);
+	  BV[i] = jn(1,x);
 
         }
+
+//test
+std::cout << "AFTER FILL:\nAV: ";
+for (int i = 0; i < N; ++i) std::cout << AV[i] << " ";
+std::cout << "\nBV: ";
+for (int i = 0; i < N; ++i) std::cout << BV[i] << " ";
+std::cout << "\n";
+
 
 	check = 0.0;
 	for (int i = 0; i < N; i++){
@@ -85,6 +94,7 @@ std::exit(1); }
 	  check = check + AV[i] * BV[i];
 	  idcheck(ival, check, AV, BV, ID);
 	}
+
 
 //Compute |AV><BV|
 
@@ -100,9 +110,13 @@ std::exit(1); }
           IA[i] = i+1;
         }
 
-        for(int i = 0; i < N; i++){
-          for(int j = 0; j <= i; j+= 8){ 
-            IA[i] = ((i+j) % N)+1;
+for (int i = 0; i < N; ++i) {
+int ii = i+1;
+for(int j = 0; j<=ii; j+= 8){
+int val = (ii+j)%N;
+IA[i] = val+1;
+
+
           }
         }
 
@@ -113,6 +127,7 @@ std::exit(1); }
 	  int idx = IA[i] - 1;
 	  CV[idx] = (AV[idx] + BV[idx]) / check;
 	}
+
 	
 //Loop 30
 
@@ -243,7 +258,7 @@ double  trig(int i, int j){
 	double x = static_cast<double>(i) - static_cast<double>(j);
         double y = static_cast<double>(i) + static_cast<double>(j);
 	double z = exp(sin(sqrt(std::pow(x, 2) + std::pow(y, 2)) * pi ) );
-	double trig = x + y + log10(abs(1+z+(x*y*z))) / (abs(x) + abs(y));
+	double trig = x + y + log10(std::abs(1+z+(x*y*z))) / (std::abs(x) + std::abs(y));
 
 	return trig;
 	}
@@ -319,7 +334,8 @@ void idcheck(int N, double &check, double *AV, double *BV, double (*ID)[MAXDIM])
 	    int fj = j + 1;
 	    int fk = k + 1;
 
-		switch( ( (fi+fj+fk)%4) +1){
+	    int selector = int(std::fmod(double(fi + fj + fk), 4.0)) + 1;
+		switch(selector){
 		  case 1:
 		    a = a + AV[i] * BV[j] * ID[j][k];
 		    check = check + a;

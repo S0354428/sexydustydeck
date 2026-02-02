@@ -16,7 +16,7 @@ IMPLICIT NONE
 
 !Other variables that will be used
         integer :: i, j, k, ival
-        real(kind=8) :: sum
+        real(kind=4) :: sum
 
         real (kind=8) :: wall, cpu
 
@@ -208,7 +208,8 @@ real(kind=8) function trig (i,j)
         implicit none
 
         integer :: i, j
-        real(kind=8) :: x, y, z, pi
+        real(kind=8) :: x, y, z
+        real(kind=4) :: pi
         pi = acos(-1.0)
         x = dble(i) - dble(j)
         y = dble(i) + dble(j)
@@ -226,9 +227,24 @@ subroutine idcheck(N, check, AV, BV, ID)
         real(kind=8) :: check, check2
         real(kind=8) :: a, b, c, d
 
+!Optimization variables
+        real(kind=8) :: cos_term(N), sin_term(N)
+        real(kind=4) :: pi
+
 !Other variables
         integer :: N, i, j, k 
 
+!First attempt at optimization - Pre-computing pi, cos, and sin
+!Precomputing pi
+        pi = acos(-1.0)
+        
+!precomputing cosine and sin terms
+        do i = 1,N
+          cos_term(i) = cos(check + 2.0*i*pi/N)
+          sin_term(i) = 2.0*sin(check + 2.0*i*pi/N)
+        end do
+
+!Filling Matrix
         do i = 1, N
           do j = 1, N
             if(i == j) then
@@ -241,12 +257,32 @@ subroutine idcheck(N, check, AV, BV, ID)
               else
                 ID(i,j) = 1.0
               end if
-            elseif ( i /= j) then
-              ID(i,j) = cos(check+2.0*i*acos(-1.0)/N)+ &
-                        2.0*sin(check+2.0*j*acos(-1.0)/N)
+            else
+            ! Off-diagonal: use precomputed values
+              ID(i,j) = cos_term(i) + sin_term(j)
             end if
           end do
         end do
+
+!original        
+!        do i = 1, N
+!          do j = 1, N
+!            if(i == j) then
+!              if (( AV(i) < 0 ) .and. ( BV(j) < 0)) then
+!                ID(i,j) = 1.0
+!              elseif (( AV(i) < 0 ) .and. ( BV(j) > 0 )) then
+!                ID(i,j) = -1.0
+!              elseif (( AV(i) > 0 ) .and. ( BV(j) < 0 )) then
+!                ID(i,j) = -1.0
+!              else
+!                ID(i,j) = 1.0
+!              end if
+!            elseif ( i /= j) then
+!              ID(i,j) = cos(check+2.0*i*acos(-1.0)/N)+ &
+!                        2.0*sin(check+2.0*j*acos(-1.0)/N)
+!            end if
+!          end do
+!        end do
 
         l2 = 0.0
         do i = 1, N

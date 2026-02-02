@@ -9,7 +9,7 @@
 using namespace std;
 
 //Not global but kinda like parameter
-	constexpr int MAXDIM = 50; 
+	constexpr int MAXDIM = 25; 
 
 //Prototypes
 	double  trig(int i, int j);
@@ -271,7 +271,39 @@ void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vecto
 
 	double check2 = 0.0;
 	const float PI = acosf(-1.0f);
- 
+
+//CSE optimization
+	std::vector<double> cos_terms(N + 1);
+	std::vector<double> sin_terms(N + 1);
+
+	for (int i = 1; i <= N; i++) {
+    	  float fi = (2.0f * (float)i * PI) / (float)N;
+    	  double ai = check + (double)fi;
+    	  cos_terms[i] = std::cos(ai);
+    	  sin_terms[i] = 2.0 * std::sin(ai);
+	}
+
+	//Filling matrix
+	for (int i = 1; i <= N; i++) {
+    	  for (int j = 1; j <= N; j++) {
+            if (i == j) {
+	      if ((AV[i] < 0) && (BV[j] < 0)) {
+                ID[i][j] = 1.0;
+              } else if ((AV[i] < 0) && (BV[j] > 0)) {
+                ID[i][j] = -1.0;
+              } else if ((AV[i] > 0) && (BV[j] < 0)) {
+                ID[i][j] = -1.0;
+              } else {
+                ID[i][j] = 1.0;
+              }
+             }else {
+	      ID[i][j] = cos_terms[i] + sin_terms[j];
+	    }
+	  }
+	}
+
+//Original
+/*	
 	for (int i = 1; i<=N; i++){
 	  for( int j = 1; j <= N; j++){
 
@@ -297,6 +329,8 @@ void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vecto
 		}
 	    }
 	  }                
+
+*/
 
 	double l2 = 0.0;
 	for(int i = 1; i<=N; i++){

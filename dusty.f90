@@ -16,7 +16,7 @@ IMPLICIT NONE
 
 !Other variables that will be used
         integer :: i, j, k, ival
-        real(kind=8) :: sum
+        real(kind=4) :: sum
 
         real (kind=8) :: wall, cpu
 
@@ -208,7 +208,9 @@ real(kind=8) function trig (i,j)
         implicit none
 
         integer :: i, j
-        real(kind=8) :: x, y, z, pi
+        real(kind=8) :: x, y, z
+        real(kind=4) :: pi
+
         pi = acos(-1.0)
         x = dble(i) - dble(j)
         y = dble(i) + dble(j)

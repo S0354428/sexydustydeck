@@ -8,16 +8,17 @@
 #include <stdio.h>
 #include <limits>
 #include <iomanip>
+#include <vector>
 
 using namespace std;
 
 //Not global but kinda like parameter
-	constexpr int MAXDIM = 50; 
+	constexpr int MAXDIM = 125; 
 
 //Prototypes
 	double  trig(int i, int j);
 	double conrand(double &seed);
-	void idcheck(int N, double &check, double *AV, double *BV, double (*ID)[MAXDIM]); 
+	void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vector<vector<double>> &ID); 
 
 //CPUtime and WallTime
 	extern "C"{
@@ -30,25 +31,26 @@ int main(){
 
 //Declaring all our variables as we had in Fortran
 	
-//Array declarations
-	int IA[MAXDIM];
-	int N = MAXDIM;
-	double AV[MAXDIM];
-	double BV[MAXDIM];
-	double CV[MAXDIM];
+//Vector declarations
+	
+	vector<int> IA(MAXDIM+1);
+        int N = MAXDIM;
+        vector<double> AV(MAXDIM+1);
+        vector<double> BV(MAXDIM+1);
+        vector<double> CV(MAXDIM+1);
 
-	double OP[MAXDIM][MAXDIM]; 
-	double ID[MAXDIM][MAXDIM];
-	double AM[MAXDIM][MAXDIM];
-	double BM[MAXDIM][MAXDIM];
-	double CM[MAXDIM][MAXDIM];
-	double DM[MAXDIM][MAXDIM];
+        vector<vector<double>> OP(MAXDIM+1, vector<double>(MAXDIM+1));
+        vector<vector<double>> ID(MAXDIM+1, vector<double>(MAXDIM+1));
+        vector<vector<double>> AM(MAXDIM+1, vector<double>(MAXDIM+1));
+        vector<vector<double>> BM(MAXDIM+1, vector<double>(MAXDIM+1));
+        vector<vector<double>> CM(MAXDIM+1, vector<double>(MAXDIM+1));
+        vector<vector<double>> DM(MAXDIM+1, vector<double>(MAXDIM+1));
 
 	double check, BOT, TOP, HOLDA, HOLDB, TRACE3;
 	float start, finish;
 	double seed;
 	int ival;
-	int sum;
+	float sum;
 
 //WallTime and CPUTime first call
 	double wall = walltime_(); 
@@ -60,7 +62,7 @@ int main(){
 std::cout << std::fixed << std::setprecision(16);
 
 //Loop 10 series -- Filling Arrays
-	for (int i = 0; i<N; i++){
+	for (int i = 1; i<=N; i++){
 	  double r = conrand(seed);
 	  int expo_full = int(10*conrand(seed)); 
 	  int expo_modN = expo_full % N;              
@@ -71,7 +73,7 @@ std::cout << std::fixed << std::setprecision(16);
 
 	}
 
-	for (int i = 0; i<N; i++){
+	for (int i = 1; i<=N; i++){
 	  double r = conrand(seed);
 	  int expo_full = int(10*conrand(seed));
           int expo_modN = expo_full % N;
@@ -84,7 +86,7 @@ std::cout << std::fixed << std::setprecision(16);
         }
 
 	check = 0.0;
-	for (int i = 0; i < N; i++){
+	for (int i = 1; i <= N; i++){
 	  ival = N;
 	  check = check + AV[i] * BV[i];
 	  idcheck(ival, check, AV, BV, ID);
@@ -93,8 +95,8 @@ std::cout << std::fixed << std::setprecision(16);
 
 //Compute |AV><BV|
 
-        for(int i = 0; i<N; i++){
-          for(int j = 0; j < N; j++){
+        for(int i = 1; i<=N; i++){
+          for(int j = 1; j <= N; j++){
             idcheck(N, check, AV, BV, ID);
             if ( check > 0.5 ) {
               OP[i][j] = AV[i] * BV[j] / BV[i];
@@ -102,41 +104,37 @@ std::cout << std::fixed << std::setprecision(16);
               OP[i][j] = AV[j] * BV[i] / BV[j];
 	    }
           }
-          IA[i] = i+1;
+          IA[i] = i;
         }
 
-	for (int i = 0; i < N; ++i) {
-	  int ii = i+1;
-	for(int j = 0; j<=ii; j+= 8){
-	  int val = (ii+j)%N;
-	  IA[i] = val+1;
-
+	for (int i = 1; i <= N; i++) {
+	for(int j = 0; j<=i; j+= 8){
+	  IA[i] = ((i+j)%N)%N +1;
 
           }
         }
 
 //Loop 20
 
-	for(int i = 0; i < N; i++){
+	for(int i = 1; i <= N; i++){
 	  idcheck(N, check, AV, BV, ID);
-	  int idx = IA[i] - 1;
-	  CV[idx] = (AV[idx] + BV[idx]) / check;
+	  CV[IA[i]] = (AV[IA[i]] + BV[IA[i]]) / check;
 	}
 
 	
 //Loop 30
 
-	for(int i = 1; i < N; i++){
+	for(int i = 2; i <= N; i++){
 	  idcheck(N, check, AV, BV, ID);
 	  AV[i] = AV[i-1] * BV[i] + CV[i];
 	}
 
 //Loop 40
 
-	for (int i = 0; i < N; i++) {
+	for (int i = 1; i <= N; i++) {
 	    idcheck(N, check, AV, BV, ID);
 
-	    for (int j = 0; j < N; j++) {
+	    for (int j = 1; j <= N; j++) {
 
 	        double BOT = OP[i][j];
 	        double TOP = AV[j] * BV[j];
@@ -167,12 +165,12 @@ std::cout << std::fixed << std::setprecision(16);
 
 //Loop 50
 
-	for (int i = 0; i < N; i++) {
-	    for (int j = 0; j < N; j++) {
+	for (int i = 1; i <= N; i++) {
+	    for (int j = 1; j <= N; j++) {
 
 	        CM[i][j] = 0.0;
 
-	        for (int k = 0; k < N; k++) {
+	        for (int k = 1; k <= N; k++) {
 
 	            if (i < j) {
 	                CM[i][j] = CM[i][j] - AM[i][k] * BM[k][j] / check;
@@ -186,12 +184,12 @@ std::cout << std::fixed << std::setprecision(16);
 
 //Loop 60
 
-	for (int i = 0; i < N; i++) {
-	    for (int j = 0; j < N; j++) {
+	for (int i = 1; i <= N; i++) {
+	    for (int j = 1; j <= N; j++) {
 
-	        float sum = 0.0;
+	        sum = 0.0;
 
-	        for (int k = 0; k < N; k++) {
+	        for (int k = 1; k <= N; k++) {
 	            sum += CM[i][k] * AM[j][k];
 	        }
 
@@ -199,8 +197,8 @@ std::cout << std::fixed << std::setprecision(16);
 	    }
 	}
 
-	for (int i = 0; i < N; i++) {
-	    for (int j = 0; j < N; j++) {
+	for (int i = 1; i <= N; i++) {
+	    for (int j = 1; j <= N; j++) {
 	        CM[i][j] = DM[i][j];
 	    }
 	}
@@ -208,12 +206,12 @@ std::cout << std::fixed << std::setprecision(16);
 
 //Loop 70
 
-	for (int i = 0; i < N; i++) {
-	    for (int j = 0; j < N; j++) {
+	for (int i = 1; i <= N; i++) {
+	    for (int j = 1; j <= N; j++) {
 
-	        double sum = 0.0;
+	        sum = 0.0;
 
-	        for (int k = 0; k < N; k++) {
+	        for (int k = 1; k <= N; k++) {
 	            sum = sum - CM[i][k] * BM[j][k];
 	        }
 
@@ -221,11 +219,11 @@ std::cout << std::fixed << std::setprecision(16);
 	    }
 	}
 
-	HOLDA = std::abs(AM[0][0]);
-	HOLDB = std::abs(BM[0][0]);
+	HOLDA = std::abs(AM[1][1]);
+	HOLDB = std::abs(BM[1][1]);
 
-	for (int i = 0; i < N; i++) {
-	    for (int j = 0; j < N; j++) {
+	for (int i = 1; i <= N; i++) {
+	    for (int j = 1; j <= N; j++) {
 	        HOLDA = std::max(HOLDA, std::abs(AM[i][j]));
 	        HOLDB = std::max(HOLDB, std::abs(BM[i][j]));
 	    }
@@ -235,13 +233,10 @@ std::cout << std::fixed << std::setprecision(16);
 
 //Loop 80
 
-	for (int i = 0; i < N; i++) {
+	for (int i = 1; i <= N; i++) {
 
-	    int idx = IA[i] - 1; 
-
-	    TRACE3 += ( AM[idx][idx]
-	              + BM[idx][idx]
-	              - DM[idx][idx] ) / (HOLDA * HOLDB);
+	    TRACE3 += ( AM[IA[i]][IA[i]] + BM[IA[i]][IA[i]]
+	              - DM[IA[i]][IA[i]] ) / (HOLDA * HOLDB);
 	}	
 
 	cpu = cputime_() - cpu;
@@ -257,8 +252,8 @@ std::cout << std::fixed << std::setprecision(16);
 //Trig function
 double  trig(int i, int j){
 	float pi = std::acos(-1.0);  
-	double x = static_cast<double>(i) - static_cast<double>(j);
-        double y = static_cast<double>(i) + static_cast<double>(j);
+	double x = (double)(i) - (double)(j);
+        double y = (double)(i) + (double)(j);
 	double z = exp(sin(sqrt(std::pow(x, 2) + std::pow(y, 2)) * pi ) );
 	double trig = x + y + log10(std::abs(1+z+(x*y*z))) / (std::abs(x) + std::abs(y));
 
@@ -276,24 +271,13 @@ double conrand(double &seed){
 	}
 
 //IDCheck function
-void idcheck(int N, double &check, double *AV, double *BV, double (*ID)[MAXDIM]){
-
-// !!! DEBUG CHECKPOINT 0 : ENTRY
- printf("--- CHECKPOINT 0 (ENTRY) ---\n");
- printf("check(in) = %.16e\n", check);
- for (int i = 0; i < N; i++) {
-     printf("i=%d AV=%.16e BV=%.16e\n", i+1, AV[i], BV[i]);
-          }
-     
+void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vector<vector<double>> &ID){
 
 	double check2 = 0.0;
+	const float PI = acosf(-1.0f);
  
-	for (int i = 0; i<N; i++){
-	  for( int j = 0; j < N; j++){
-
-	  //To match fotran indexing
-	  int fi = i+1;
-	  int fj = j+1;
+	for (int i = 1; i<=N; i++){
+	  for( int j = 1; j <= N; j++){
 
 	    if(i ==j ){
 	      if (( AV[i] < 0 ) && ( BV[j] < 0)){
@@ -307,81 +291,45 @@ void idcheck(int N, double &check, double *AV, double *BV, double (*ID)[MAXDIM])
                 ID[i][j] = 1.0; 
 	        }
 	      } 
-	      else if (i != j){
-		ID[i][j] = std::cos((check+2.0*fi*std::acos(-1.0)/N)) + 
-				2.0*std::sin((check+2.0*fj*std::acos(-1.0)/N));
+	      else{
+		  float fi = (2.0f * (float)i * PI) / (float)N;
+		  float fj = (2.0f * (float) j * PI) / (float)N;
+		  double ai = check + (double)fi;
+		  double aj = check + (double)fj;
+
+		  ID[i][j] = std::cos(ai) + 2.0 * std::sin(aj);
 		}
 	    }
-	  }
-
-// !!! DEBUG CHECKPOINT 1 : ID MATRIX SUMMARY
- double IDsum = 0.0;
- double IDdiag = 0.0;
-
- for (int i = 0; i < N; i++) {
-     for (int j = 0; j < N; j++) {
-             IDsum += ID[i][j];
-                     if (i == j) IDdiag += ID[i][j];
-                         }
-                         }
-
-                         printf("--- CHECKPOINT 1 (ID MATRIX) ---\n");
-                         printf("IDsum  = %.16e\n", IDsum);
-                         printf("IDdiag = %.16e\n", IDdiag);
-                         
+	  }                
 
 	double l2 = 0.0;
-	for(int i = 0; i<N; i++){
+	for(int i = 1; i<=N; i++){
 	  l2 = l2 + AV[i]*AV[i];
-	}
-
-// !!! DEBUG CHECKPOINT 2 : AV NORMALIZATION
- double AVnorm = 0.0;
- for (int i = 0; i < N; i++) AVnorm += AV[i]*AV[i];
-
- printf("--- CHECKPOINT 2 (AV NORM) ---\n");
- printf("||AV||^2 = %.16e\n", AVnorm);
- 
+	} 
 
 	l2 = sqrt(l2);
-	for(int i = 0; i < N; i++){
+	for(int i = 1; i <= N; i++){
 	  AV[i] = AV[i] / l2;
 	}
 
 	l2 = 0.0;
-	for(int i = 0; i < N; i++){
+	for(int i = 1; i <= N; i++){
 	  l2 = l2 + BV[i]*BV[i];
 	}
 
-// !!! DEBUG CHECKPOINT 2 : AV NORMALIZATION
- double BVnorm = 0.0;
- for (int i = 0; i < N; i++) BVnorm += BV[i]*BV[i];
-
- printf("--- CHECKPOINT 2 (BV NORM) ---\n");
- printf("||BV||^2 = %.16e\n", BVnorm);
-
 
 	l2 = sqrt(l2);
-	for(int i = 0; i < N; i++){
+	for(int i = 1; i <= N; i++){
 	  BV[i] = BV[i] / l2;
 	}
-
-
-	// !!! DEBUG CHECKPOINT 3 SETUP
-	 int iter = 0;
 	
 
 	double a  = 0.0, b = 0.0, c = 0.0, d = 0.0;
-	for(int i = 0; i < N; i++){
-	  for(int j = 0; j < N; j++){
-	    for(int k = 0; k < N; k++){
+	for(int i = 1; i <= N; i++){
+	  for(int j = 1; j <= N; j++){
+	    for(int k = 1; k <= N; k++){
 
-	    //Using fi, fj, fk to match fortran
-	    int fi = i + 1;
-	    int fj = j + 1;
-	    int fk = k + 1;
-
-	    int selector = ((fi+fj+fk)%4)+1;
+	    int selector = ((i+j+k)%4)+1;
 		switch(selector){
 		  case 1:{
 			a = a + AV[i] * BV[j] * ID[j][k];
@@ -413,13 +361,6 @@ void idcheck(int N, double &check, double *AV, double *BV, double (*ID)[MAXDIM])
 		    break;
 
 		}
-iter++;
-if (iter == 1 || iter == 10 || iter == 100 || iter == 1000) {
-    printf("--- CHECKPOINT 3 ITER=%d ---\n", iter);
-    printf("a=%.16e b=%.16e c=%.16e d=%.16e\n", a, b, c, d);
-    printf("check=%.16e check2=%.16e\n", check, check2);
-}
-
 
 	    }
 
@@ -429,18 +370,8 @@ if (iter == 1 || iter == 10 || iter == 100 || iter == 1000) {
 
 	}
 
-// !!! DEBUG CHECKPOINT 4 : PRE FINAL
- printf("--- CHECKPOINT 4 (PRE FINAL) ---\n");
- printf("check = %.16e\n", check);
- printf("check2 = %.16e\n", check2);
-
 	
-	check = min(fabs(check2), fabs(check)) / max(fabs(check2),fabs(check)); 
-
-// !!! DEBUG CHECKPOINT 5 : EXIT
- printf("--- CHECKPOINT 5 (EXIT) ---\n");
- printf("check(out) = %.16e\n", check);
-
+	check = (min(fabs(check2), fabs(check))) /( max(fabs(check2),fabs(check))); 
 
 	return; 
 	

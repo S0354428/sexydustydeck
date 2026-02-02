@@ -3,17 +3,13 @@
 
 #include <iostream>
 #include <cmath>
-#include <math.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <limits>
 #include <iomanip>
 #include <vector>
 
 using namespace std;
 
 //Not global but kinda like parameter
-	constexpr int MAXDIM = 125; 
+	constexpr int MAXDIM = 50; 
 
 //Prototypes
 	double  trig(int i, int j);

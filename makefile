@@ -4,7 +4,7 @@
 
 F90 = gfortran
 CC = g++
-CFLAGS = -O0
+CFLAGS = -O2
 FFLAGS =
 
 TIMINGLIBS = -L./ -llbstime

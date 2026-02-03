@@ -20,6 +20,10 @@ IMPLICIT NONE
 
         real (kind=8) :: wall, cpu
 
+!Optimization Variables
+        logical :: is_pos
+
+
 !Call to trig
 
         interface
@@ -107,30 +111,64 @@ IMPLICIT NONE
           AV(i) = AV(i-1) * BV(i) + CV(i)
         end do
 
-!Loop 40
-
+!Third Optimization 
         do i = 1, N
-          call idcheck(N, check, AV,BV,ID)
+
+          call idcheck(N, check, AV, BV, ID)
+
+          is_pos = (check > 0.5)
+
           do j = 1, N
-            if ( check > 0.5) then
-              BOT = OP(i,j)
-              TOP = AV(j) * BV(j)
-              HOLDA = AV(j)
-              AV(j) = BV(j) + CV(j) / (TOP-BOT) * ID(i,i)
-              BV(j) = HOLDA + CV(j) / (TOP-BOT) * ID(j,j)
+
+            BOT   = OP(i,j)
+            TOP   = AV(j) * BV(j)
+            HOLDA = AV(j)
+
+            if (is_pos) then
+              AV(j) = BV(j) + CV(j) / (TOP - BOT) * ID(i,i)
+              BV(j) = HOLDA + CV(j) / (TOP - BOT) * ID(j,j)
+
               AM(i,j) = AV(j) * trig(IA(i), IA(j))
-              BM(i,j) = BV(j) * trig(IA(j), IA(i))
+               BM(i,j) = BV(j) * trig(IA(j), IA(i))
+
             else
-              BOT = OP(i,j)
-              TOP = AV(j) * BV(j)
-              HOLDA = AV(j)
-              AV(j) = BV(j) - CV(j) / (TOP-BOT) * ID(j,j)
-              BV(j) = HOLDA - CV(j) / (TOP-BOT) * ID(i,i)
-              AM(i,j) = AV(j) / trig(IA(i),IA(j))
-              BM(i,j) = BV(j) / trig(IA(j),IA(i))
+              AV(j) = BV(j) - CV(j) / (TOP - BOT) * ID(j,j)
+              BV(j) = HOLDA - CV(j) / (TOP - BOT) * ID(i,i)
+
+              AM(i,j) = AV(j) / trig(IA(i), IA(j))
+              BM(i,j) = BV(j) / trig(IA(j), IA(i))
+
             end if
+
           end do
         end do
+
+
+!Original
+!Loop 40
+
+!        do i = 1, N
+ !         call idcheck(N, check, AV,BV,ID)
+  !        do j = 1, N
+!            if ( check > 0.5) then
+!              BOT = OP(i,j)
+!             TOP = AV(j) * BV(j)
+!              HOLDA = AV(j)
+!              AV(j) = BV(j) + CV(j) / (TOP-BOT) * ID(i,i)
+!              BV(j) = HOLDA + CV(j) / (TOP-BOT) * ID(j,j)
+!              AM(i,j) = AV(j) * trig(IA(i), IA(j))
+!              BM(i,j) = BV(j) * trig(IA(j), IA(i))
+!            else
+!              BOT = OP(i,j)
+!              TOP = AV(j) * BV(j)
+!              HOLDA = AV(j)
+!              AV(j) = BV(j) - CV(j) / (TOP-BOT) * ID(j,j)
+!              BV(j) = HOLDA - CV(j) / (TOP-BOT) * ID(i,i)
+!              AM(i,j) = AV(j) / trig(IA(i),IA(j))
+!              BM(i,j) = BV(j) / trig(IA(j),IA(i))
+!            end if
+!          end do
+!        end do
 
 !Loop 50
 
@@ -146,7 +184,7 @@ IMPLICIT NONE
             end do
           end do
         end do
-
+     
 !Loop 60
 
       do i = 1, N
@@ -159,32 +197,52 @@ IMPLICIT NONE
          end do
       end do
 
-      do i = 1, N
-        do j = 1, N
-           CM(i,j) = DM(i,j)
+!Optimization Four - Loop redundancy elimination
+      CM = DM
+
+!Original
+!      do i = 1, N
+!        do j = 1, N
+!           CM(i,j) = DM(i,j)
+!        end do
+!      end do
+ 
+!Fifth Optimization - Loop Fusion
+        HOLDA = abs(AM(1,1))
+        HOLDB = abs(BM(1,1))
+        do i = 1, N
+           do j = 1, N
+              sum = 0.0
+              do k = 1, N
+                 sum = sum - CM(i,k) * BM(j,k)
+              end do
+              DM(i,j) = sum
+              ! Fused operations:
+              HOLDA = max(HOLDA, abs(AM(i,j)))
+              HOLDB = max(HOLDB, abs(BM(i,j)))
+           end do
         end do
-      end do
-       
+
 !Loop 70
-
-      do i = 1, N
-         do j = 1, N
-            sum = 0.0
-            do k = 1, N
-               sum = sum - CM(i,k) * BM (j,k)
-            end do
-            DM(i,j) = sum
-         end do
-      end do
-
-      HOLDA = abs(AM(1,1))
-      HOLDB = abs(BM(1,1))
-      do i = 1, N
-        do j = 1, N
-          HOLDA = max(HOLDA,abs(AM(i,j)))
-          HOLDB = max(HOLDB,abs(BM(i,j)))
-        end do
-      end do
+!
+!      do i = 1, N
+!         do j = 1, N
+!            sum = 0.0
+!            do k = 1, N
+!               sum = sum - CM(i,k) * BM (j,k)
+!            end do
+!            DM(i,j) = sum
+!         end do
+!      end do
+!
+!      HOLDA = abs(AM(1,1))
+!      HOLDB = abs(BM(1,1))
+!      do i = 1, N
+!        do j = 1, N
+!          HOLDA = max(HOLDA,abs(AM(i,j)))
+!          HOLDB = max(HOLDB,abs(BM(i,j)))
+!        end do
+!      end do
 
       TRACE3 = 0.0
 
@@ -210,7 +268,6 @@ real(kind=8) function trig (i,j)
         integer :: i, j
         real(kind=8) :: x, y, z
         real(kind=4) :: pi
-
         pi = acos(-1.0)
         x = dble(i) - dble(j)
         y = dble(i) + dble(j)
@@ -228,9 +285,28 @@ subroutine idcheck(N, check, AV, BV, ID)
         real(kind=8) :: check, check2
         real(kind=8) :: a, b, c, d
 
+!Optimization variables
+        !First
+        real(kind=8) :: cos_term(N), sin_term(N)
+        real(kind=4) :: pi
+        !Second
+         real(8) :: prod_AiBj, prod_AjBi
+         integer :: ij_sum, case_num
+
 !Other variables
         integer :: N, i, j, k 
 
+!First attempt at optimization - Pre-computing pi, cos, and sin !!!!!!!!!!!!
+!Precomputing pi
+        pi = acos(-1.0)
+!        
+!precomputing cosine and sin terms
+        do i = 1,N
+          cos_term(i) = cos(check + 2.0*i*pi/N)
+          sin_term(i) = 2.0*sin(check + 2.0*i*pi/N)
+        end do
+!
+!Filling Matrix
         do i = 1, N
           do j = 1, N
             if(i == j) then
@@ -243,12 +319,33 @@ subroutine idcheck(N, check, AV, BV, ID)
               else
                 ID(i,j) = 1.0
               end if
-            elseif ( i /= j) then
-              ID(i,j) = cos(check+2.0*i*acos(-1.0)/N)+ &
-                        2.0*sin(check+2.0*j*acos(-1.0)/N)
+            else
+            ! Off-diagonal: use precomputed values
+              ID(i,j) = cos_term(i) + sin_term(j)
             end if
           end do
         end do
+!
+!original        !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!        do i = 1, N
+ !         do j = 1, N
+!            if(i == j) then
+!              if (( AV(i) < 0 ) .and. ( BV(j) < 0)) then
+!                ID(i,j) = 1.0
+!              elseif (( AV(i) < 0 ) .and. ( BV(j) > 0 )) then
+!                ID(i,j) = -1.0
+!              elseif (( AV(i) > 0 ) .and. ( BV(j) < 0 )) then
+!                ID(i,j) = -1.0
+!              else
+!                ID(i,j) = 1.0
+!              end if
+!            elseif ( i /= j) then
+!              ID(i,j) = cos(check+2.0*i*acos(-1.0)/N)+ &
+!                        2.0*sin(check+2.0*j*acos(-1.0)/N)
+!            end if
+!          end do
+!        end do
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
         l2 = 0.0
         do i = 1, N
@@ -270,30 +367,70 @@ subroutine idcheck(N, check, AV, BV, ID)
           BV(i) = BV(i) / l2
         end do
 
+!Second Optimization attempt - Another CSE
         a = 0.0D0
         b = 0.0D0
         c = 0.0D0
         d = 0.0D0
+
         do i = 1, N
           do j = 1, N
+    ! Precompute products for this (i,j) pair - they're used in multiple cases
+            prod_AiBj = AV(i) * BV(j)  ! Used in cases 1 and 3
+            prod_AjBi = AV(j) * BV(i)  ! Used in cases 2 and 4
+
+    ! Precompute i+j (constant for all k in this iteration)
+            ij_sum = i + j
+
             do k = 1, N
-              select case (int(mod(i+j+k, 4)+1))
-              case (1)
-                a = a + AV(i) * BV(j) * ID(j,k)
+              case_num = mod(ij_sum + k, 4) + 1
+
+      ! Use if-then instead of select case (usually faster)
+              if (case_num == 1) then
+                a = a + prod_AiBj * ID(j,k)
                 check = check + a
-              case (2)
-                b = b + AV(j) * BV(i) * ID(k,j)
+              else if (case_num == 2) then
+                b = b + prod_AjBi * ID(k,j)
                 check = check - b
-              case (3)
-                c = c - AV(i) * BV(j) * ID(k,j)
+              else if (case_num == 3) then
+                c = c - prod_AiBj * ID(k,j)
                 check = sqrt(b**2 + c**2)
-              case (4)
-                d = d - AV(j) * BV(i) * ID(j,k)
+              else  ! case_num == 4
+                d = d - prod_AjBi * ID(j,k)
                 check2 = a + b + c + d
-              end select
+              end if
             end do
           end do
         end do
+
+
+! Original !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!        a = 0.0D0
+!        b = 0.0D0
+!        c = 0.0D0
+!        d = 0.0D0
+!        do i = 1, N
+!          do j = 1, N
+!            do k = 1, N
+!              select case (int(mod(i+j+k, 4)+1))
+!              case (1)
+!                 a = a + AV(i) * BV(j) * ID(j,k)
+!                check = check + a
+!              case (2)
+!                b = b + AV(j) * BV(i) * ID(k,j)
+!                check = check - b
+!              case (3)
+!                c = c - AV(i) * BV(j) * ID(k,j)
+!                check = sqrt(b**2 + c**2)
+!              case (4)
+!                d = d - AV(j) * BV(i) * ID(j,k)
+!                check2 = a + b + c + d
+!              end select
+!            end do
+!          end do
+!        end do
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
         check = min(abs(check2), abs(check)) / max(abs(check2), abs(check))
 

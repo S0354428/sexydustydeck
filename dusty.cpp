@@ -125,6 +125,50 @@ std::cout << std::fixed << std::setprecision(16);
 	  AV[i] = AV[i-1] * BV[i] + CV[i];
 	}
 
+///*	
+//Optimized Loop 40
+// Loop 40 (Third Optimization)
+
+	for (int i = 1; i <= N; i++) {
+
+	    idcheck(N, check, AV, BV, ID);
+
+	    // Fortran: is_pos = (check > 0.5)
+	    bool is_pos = (check > 0.5);
+
+	    for (int j = 1; j <= N; j++) {
+
+	        double BOT   = OP[i][j];
+	        double TOP   = AV[j] * BV[j];
+	        double HOLDA = AV[j];
+
+	        // safeguard
+	        float denom_f = (float)(TOP - BOT);
+	        double denom  = (double)denom_f;
+
+	        if (is_pos) {
+
+	            AV[j] = BV[j] + CV[j] / (TOP - BOT) * ID[i][i];
+	            BV[j] = HOLDA + CV[j] / (TOP - BOT) * ID[j][j];
+
+	            AM[i][j] = AV[j] * trig( IA[i], IA[j] );
+	            BM[i][j] = BV[j] * trig( IA[j], IA[i] );
+
+	        } else {
+
+	            AV[j] = BV[j] - CV[j] / (TOP - BOT) * ID[j][j];
+	            BV[j] = HOLDA - CV[j] / (TOP - BOT) * ID[i][i];
+
+	            AM[i][j] = AV[j] / trig( IA[i], IA[j] );
+	            BM[i][j] = BV[j] / trig( IA[j], IA[i] );
+	        }
+	    }
+	}
+//*/
+
+
+//Original
+/*	
 //Loop 40
 
 	for (int i = 1; i <= N; i++) {
@@ -157,6 +201,7 @@ std::cout << std::fixed << std::setprecision(16);
 	        }
 	    }
 	}
+*/
 
 
 //Loop 50
@@ -193,13 +238,47 @@ std::cout << std::fixed << std::setprecision(16);
 	    }
 	}
 
+//Improvement 4 - Loop elimination
+///*
+
+	CM = DM;
+//*/
+
+//Original
+/*
 	for (int i = 1; i <= N; i++) {
 	    for (int j = 1; j <= N; j++) {
 	        CM[i][j] = DM[i][j];
 	    }
 	}
+*/
 
 
+//Fifth improvement - loop fusion
+// Fused Loop 70 + HOLDA/HOLDB scan
+
+	HOLDA = std::abs(AM[1][1]);
+	HOLDB = std::abs(BM[1][1]);
+
+	for (int i = 1; i <= N; i++) {
+	    for (int j = 1; j <= N; j++) {
+
+	        sum = 0.0;
+	        for (int k = 1; k <= N; k++) {
+	            sum = sum - CM[i][k] * BM[j][k];
+	        }
+
+	        DM[i][j] = sum;
+
+	        // fused max‑norm updates
+	        HOLDA = std::max(HOLDA, std::abs(AM[i][j]));
+	        HOLDB = std::max(HOLDB, std::abs(BM[i][j]));
+	    }
+	}
+
+
+/*	
+//Origial	
 //Loop 70
 
 	for (int i = 1; i <= N; i++) {
@@ -224,6 +303,7 @@ std::cout << std::fixed << std::setprecision(16);
 	        HOLDB = std::max(HOLDB, std::abs(BM[i][j]));
 	    }
 	}
+*/
 
 	TRACE3 = 0.0;
 
@@ -272,6 +352,8 @@ void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vecto
 	double check2 = 0.0;
 	const float PI = acosf(-1.0f);
 
+///*
+//First Optimization
 //CSE optimization
 	std::vector<double> cos_terms(N + 1);
 	std::vector<double> sin_terms(N + 1);
@@ -301,6 +383,7 @@ void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vecto
 	    }
 	  }
 	}
+//*/
 
 //Original
 /*	
@@ -352,8 +435,47 @@ void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vecto
 	for(int i = 1; i <= N; i++){
 	  BV[i] = BV[i] / l2;
 	}
-	
 
+//Second Optimization
+//Another CSE
+double a = 0.0, b = 0.0, c = 0.0, d = 0.0;
+
+for(int i = 1; i <= N; i++){
+    for(int j = 1; j <= N; j++){
+        // Precompute products for this (i,j) pair - used in multiple cases
+        double prod_AiBj = AV[i] * BV[j];  // Used in cases 1 and 3
+        double prod_AjBi = AV[j] * BV[i];  // Used in cases 2 and 4
+        
+        // Precompute i+j (constant for all k in this iteration)
+        int ij_sum = i + j;
+        
+        for(int k = 1; k <= N; k++){
+            int selector = (ij_sum + k) % 4 + 1;
+            
+            // Using if-else instead of switch (often faster for small cases)
+            if(selector == 1){
+                a = a + prod_AiBj * ID[j][k];
+                check = check + a;
+            }
+            else if(selector == 2){
+                b = b + prod_AjBi * ID[k][j];
+                check = check - b;
+            }
+            else if(selector == 3){
+                c = c - prod_AiBj * ID[k][j];
+                check = std::sqrt(b*b + c*c);
+            }
+            else {  // selector == 4
+                d = d - prod_AjBi * ID[j][k];
+                check2 = a + b + c + d;
+            }
+        }
+    }
+}
+
+
+//Original
+/*
 	double a  = 0.0, b = 0.0, c = 0.0, d = 0.0;
 	for(int i = 1; i <= N; i++){
 	  for(int j = 1; j <= N; j++){
@@ -399,7 +521,7 @@ void idcheck(int N, double &check, vector<double> &AV, vector<double> &BV, vecto
 
 
 	}
-
+*/
 	
 	check = (min(fabs(check2), fabs(check))) /( max(fabs(check2),fabs(check))); 
 

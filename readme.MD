@@ -14,6 +14,7 @@ Optimization Mapping (as described in the report):
   Opt 3 → dusty90_5  / dustycpp_6
   Opt 4 → dusty90_7  / dustycpp_8
   Opt 5 → dusty90_9  / dustycpp_10
+  AlOpt → dusty90_all/ dustycpp_all
 
 Example (Optimization 3):
 - Fortran version: ./dusty90_5

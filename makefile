@@ -15,6 +15,7 @@ OBJS = cputime.o walltime.o
 all: dusty77 dusty90 dustycpp \
      dusty90_1 dusty90_3 dusty90_5 dusty90_7 dusty90_9 \
      dustycpp_2 dustycpp_4 dustycpp_6 dustycpp_8 dustycpp_10 \
+     dusty90_all dustycpp_all \
      lib
 
 
@@ -62,6 +63,13 @@ dusty90_9 : dusty.f90 lib $(OBJS)
 	$(F90) $(CFLAGS) -cpp -DOPTION_9 -c dusty.f90 -o dusty90_9.o
 	$(F90) -o dusty90_9 dusty90_9.o $(TIMINGLIBS) -lstdc++
 
+# Fortran: all optimizations enabled
+dusty90_all : dusty.f90 lib $(OBJS)
+	$(F90) $(CFLAGS) -cpp \
+        -DOPTION_1 -DOPTION_3 -DOPTION_5 -DOPTION_7 -DOPTION_9 \
+        -c dusty.f90 -o dusty90_all.o
+	$(F90) -o dusty90_all dusty90_all.o $(TIMINGLIBS) -lstdc++
+
 
 #C++ Version
 dustycpp.o : dusty.cpp 
@@ -91,6 +99,14 @@ dustycpp_8 : dusty.cpp lib $(OBJS)
 dustycpp_10 : dusty.cpp lib $(OBJS)
 	$(CC) $(CFLAGS) -DOPTION_10 -c dusty.cpp -o dustycpp_10.o
 	$(CC) -o dustycpp_10 dustycpp_10.o $(TIMINGLIBS) -lstdc++
+
+# C++: all optimizations enabled
+dustycpp_all : dusty.cpp lib $(OBJS)
+	$(CC) $(CFLAGS) \
+        -DOPTION_2 -DOPTION_4 -DOPTION_6 -DOPTION_8 -DOPTION_10 \
+        -c dusty.cpp -o dustycpp_all.o
+	$(CC) -o dustycpp_all dustycpp_all.o $(TIMINGLIBS) -lstdc++
+
 
 
 #Default Targets for Cleaning up the Environment
